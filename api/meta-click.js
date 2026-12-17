@@ -28,7 +28,10 @@ module.exports = async function handler(req,res) {
   try{
     const response=await fetch('https://graph.facebook.com/'+version+'/'+PIXEL+'/events',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(7000)});
     const result=await response.json();
-    if(!response.ok||result.events_received!==1)return res.status(502).json({error:'meta_event_not_accepted'});
+    if(!response.ok||result.events_received!==1){
+      const info=process.env.VERCEL_ENV!=='production' ? {meta_status:response.status,meta_code:typeof result.error?.code==='number'?result.error.code:null,meta_subcode:typeof result.error?.error_subcode==='number'?result.error.error_subcode:null,events_received:typeof result.events_received==='number'?result.events_received:null} : {};
+      return res.status(502).json({error:'meta_event_not_accepted',...info});
+    }
     return res.status(200).json({received:true});
   }catch{return res.status(502).json({error:'meta_unreachable'});}
 };
