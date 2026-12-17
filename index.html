@@ -10,30 +10,53 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-<!-- Meta Pixel Code -->
+<!-- Optional analytics consent; no tracking before opt-in -->
 <script>
-!function(f,b,e,v,n,t,s)
-{if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-n.queue=[];t=b.createElement(e);t.async=!0;
-t.src=v;s=b.getElementsByTagName(e)[0];
-s.parentNode.insertBefore(t,s)}(window, document,'script',
-'https://connect.facebook.net/en_US/fbevents.js');
-fbq('init', '3116457702079422');
-fbq('track', 'PageView');
+(function () {
+  const PIXEL = '3116457702079422';
+  let started = false;
+  let clicked = false;
+  const key = 'tws_analytics_consent';
+  function readConsent() { try { return localStorage.getItem(key) === 'yes'; } catch { return false; } }
+  function setConsent(granted) { try { localStorage.setItem(key, granted ? 'yes' : 'no'); } catch {} }
+  function startPixel() {
+    if (started || !readConsent()) return;
+    started = true;
+    !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+      n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+      if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+      n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;
+      s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)
+    }(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+    fbq('init', PIXEL); fbq('track', 'PageView');
+  }
+  function cookie(name) {
+    return document.cookie.split('; ').find(v => v.startsWith(name+'='))?.slice(name.length+1) || '';
+  }
+  function trackTelegramClick() {
+    if (!readConsent() || clicked) return;
+    clicked=true; setTimeout(() => clicked=false, 1500);
+    const eventId = crypto.randomUUID();
+    startPixel();
+    if (window.fbq) fbq('trackCustom','TelegramClick',{}, {eventID:eventId});
+    const data = JSON.stringify({eventId, fbp:cookie('_fbp'), fbc:cookie('_fbc')});
+    const body = new Blob([data],{type:'application/json'});
+    if (!navigator.sendBeacon || !navigator.sendBeacon('/api/meta-click',body)) {
+      fetch('/api/meta-click',{method:'POST',headers:{'Content-Type':'application/json'},body:data,keepalive:true}).catch(()=>{});
+    }
+  }
+  document.addEventListener('DOMContentLoaded', function() {
+    startPixel();
+    const label = document.getElementById('analytics-status');
+    function update() { label.textContent=readConsent()?'Analytics: enabled':'Analytics: disabled'; }
+    document.getElementById('analytics-yes').addEventListener('click',()=>{setConsent(true); startPixel(); if(window.fbq)fbq('consent','grant');update()});
+    document.getElementById('analytics-no').addEventListener('click',()=>{setConsent(false);if(window.fbq)fbq('consent','revoke');update()});
+    document.getElementById('telegram-join').addEventListener('click',trackTelegramClick);
+    update();
+  });
+})();
 </script>
-<noscript><img height="1" width="1" style="display:none"
-src="https://www.facebook.com/tr?id=3116457702079422&ev=PageView&noscript=1"
-/></noscript>
-<!-- End Meta Pixel Code -->
 
-<!-- AUTO TELEGRAM REDIRECT -->
-<script>
-setTimeout(function(){
-window.location.href="https://t.me/+omrrB2YM37xjZWU1";
-},11000);
-</script>
 
 <style>
 
@@ -417,9 +440,15 @@ scroll-behavior:auto!important;
 GOLD • SILVER • BTC
 </p>
 
-<a href="https://t.me/+omrrB2YM37xjZWU1" class="btn" onclick="fbq('track','Lead')">
+<a href="https://t.me/+omrrB2YM37xjZWU1" class="btn" id="telegram-join">
 🚀 Join Free Telegram Channel
 </a>
+<div style="margin:12px auto;font-size:12px;color:inherit;line-height:1.5">
+  Optional analytics helps measure ad clicks using Meta Pixel and server events. Joining does not require consent.
+  <div id="analytics-status" aria-live="polite"></div>
+  <button type="button" id="analytics-yes" style="padding:5px 10px;margin:3px;cursor:pointer">Allow analytics</button>
+  <button type="button" id="analytics-no" style="padding:5px 10px;margin:3px;cursor:pointer">Decline analytics</button>
+</div>
 
 <div class="badge">
 🇮🇳 BEST EDUCATIONAL CHENNAL
