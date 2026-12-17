@@ -1,6 +1,6 @@
 // Records a real, consented website CTA click, NOT a Telegram join or Lead.
 const PIXEL = '3116457702079422';
-const cookiePattern = /^fb\.1\.\d{10,15}\.[A-Za-z0-9_-]{1,300}$/;
+const cookiePattern = /^fb\.\d+\.\d{10,15}\.[A-Za-z0-9_-]{1,300}$/;
 const eventPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 module.exports = async function handler(req,res) {
   res.setHeader('Cache-Control','no-store');
@@ -20,6 +20,7 @@ module.exports = async function handler(req,res) {
   if(typeof ua!=='string'||!ua||ua.length>1024)return res.status(400).json({error:'missing_user_agent'});
   const user_data={client_user_agent:ua};
   for(const key of ['fbp','fbc'])if(typeof body[key]==='string'&&cookiePattern.test(body[key]))user_data[key]=body[key];
+  if(!user_data.fbp&&!user_data.fbc)return res.status(422).json({error:'matching_id_unavailable'});
   const event={event_name:'TelegramClick',event_time:Math.floor(Date.now()/1000),event_id:body.eventId,action_source:'website',event_source_url:origin+'/',user_data};
   const payload={data:[event]};
   if(process.env.VERCEL_ENV!=='production'&&process.env.META_TEST_EVENT_CODE)payload.test_event_code=process.env.META_TEST_EVENT_CODE;
