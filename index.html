@@ -33,7 +33,9 @@
   function cookie(name) {
     return document.cookie.split('; ').find(v => v.startsWith(name+'='))?.slice(name.length+1) || '';
   }
-  function trackTelegramClick() {
+  async function trackTelegramClick(event) {
+    const testMode = location.hostname !== 'newsanchitcode.vercel.app' && new URLSearchParams(location.search).get('capi-test') === '1';
+    if (testMode) event.preventDefault();
     if (!readConsent() || clicked) return;
     clicked=true; setTimeout(() => clicked=false, 1500);
     const eventId = crypto.randomUUID();
@@ -41,6 +43,16 @@
     if (window.fbq) fbq('trackCustom','TelegramClick',{}, {eventID:eventId});
     const data = JSON.stringify({eventId, fbp:cookie('_fbp'), fbc:cookie('_fbc')});
     const body = new Blob([data],{type:'application/json'});
+    if (testMode) {
+      const status=document.getElementById('analytics-status');
+      status.textContent='Testing server event…';
+      try {
+        const response=await fetch('/api/meta-click',{method:'POST',headers:{'Content-Type':'application/json'},body:data});
+        const result=await response.json();
+        status.textContent='CAPI test: '+response.status+' '+(result.received?'received':(result.error||'unknown'));
+      } catch {status.textContent='CAPI test: network or response error';}
+      return;
+    }
     if (!navigator.sendBeacon || !navigator.sendBeacon('/api/meta-click',body)) {
       fetch('/api/meta-click',{method:'POST',headers:{'Content-Type':'application/json'},body:data,keepalive:true}).catch(()=>{});
     }
