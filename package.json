@@ -1,0 +1,7 @@
+{
+  "name":"sanchit-telegram-request-tracking",
+  "version":"1.0.0",
+  "private":true,
+  "scripts":{"test":"node --test tests/*.test.js"},
+  "dependencies":{"@vercel/blob":"3.0.0"}
+}
